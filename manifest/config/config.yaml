@@ -1,0 +1,14 @@
+server:
+  address: ":8000"
+  serverRoot: "resource/public"
+
+# 数据库配置（稍后配置）
+database:
+   default:
+     link: "mysql:root:123456@tcp(127.0.0.1:3306)/goshop"
+
+redis:
+  default:
+    address: "127.0.0.1:6379"
+    db: 0
+    pass: "123456"

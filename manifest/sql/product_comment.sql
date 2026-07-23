@@ -1,0 +1,23 @@
+CREATE TABLE `product_comment` (
+  `comment_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT '评价编号',
+  `order_id` varchar(50) NOT NULL DEFAULT '' COMMENT '订单编号',
+  `product_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '产品编号',
+  `item_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '商品编号',
+  `item_name` varchar(255) NOT NULL DEFAULT '' COMMENT '商品规格',
+  `store_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '店铺编号',
+  `store_name` varchar(100) NOT NULL DEFAULT '' COMMENT '店铺名称',
+  `user_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '买家编号',
+  `user_name` varchar(50) NOT NULL DEFAULT '' COMMENT '买家姓名',
+  `comment_points` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '获得积分',
+  `comment_scores` tinyint(3) unsigned NOT NULL DEFAULT '5' COMMENT '评价星级',
+  `comment_content` text COMMENT '评价内容',
+  `comment_image` varchar(500) NOT NULL DEFAULT '' COMMENT '评论上传图片(DOT)',
+  `comment_helpful` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '有帮助',
+  `comment_nohelpful` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '无帮助',
+  `comment_time` datetime DEFAULT NULL COMMENT '评价时间',
+  `comment_is_anonymous` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '匿名评价',
+  `comment_enable` tinyint(1) unsigned NOT NULL DEFAULT '1' COMMENT '是否显示',
+  `chain_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '门店编号',
+  `subsite_id` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '所属分站',
+  PRIMARY KEY (`comment_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品评价表';

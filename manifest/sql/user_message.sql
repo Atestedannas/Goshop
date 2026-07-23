@@ -1,0 +1,25 @@
+-- 用户消息表
+CREATE TABLE `user_message` (
+  `message_id`          INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '消息编号',
+  `message_parent_id`   INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '上级编号',
+  `user_id`             INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '所属用户:发送/接收者',
+  `user_nickname`       VARCHAR(50)  NOT NULL DEFAULT '' COMMENT '用户昵称',
+  `message_kind`        TINYINT      NOT NULL DEFAULT 0 COMMENT '消息种类:1-发送;2-接收',
+  `user_other_id`       INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '相关用户',
+  `user_other_nickname` VARCHAR(50)  NOT NULL DEFAULT '' COMMENT '相关昵称',
+  `message_title`       VARCHAR(200) NOT NULL DEFAULT '' COMMENT '消息标题',
+  `message_content`     TEXT         NULL     DEFAULT NULL COMMENT '消息内容',
+  `message_time`        BIGINT       NOT NULL DEFAULT 0 COMMENT '发送时间',
+  `message_is_read`     TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否读取:0-未读;1-已读',
+  `message_is_delete`   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否删除:0-正常;1-删除',
+  `message_type`        TINYINT      NOT NULL DEFAULT 1 COMMENT '消息类型:1-系统;2-用户',
+  `message_cat`         VARCHAR(20)  NOT NULL DEFAULT 'text' COMMENT '消息分类:text/img/video/file',
+  `message_data_type`   TINYINT      NOT NULL DEFAULT 0 COMMENT '数据分类:0-默认;1-公告;2-订单;3-商品',
+  `message_data_id`     VARCHAR(100) NOT NULL DEFAULT '' COMMENT '消息数据:商品编号|订单编号',
+  `message_length`      INT          NOT NULL DEFAULT 0 COMMENT '消息长度',
+  `message_w`           INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '图片宽度',
+  `message_h`           INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '图片高度',
+  PRIMARY KEY (`message_id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_user_other_id` (`user_other_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户消息';

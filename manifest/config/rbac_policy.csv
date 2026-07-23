@@ -1,0 +1,3 @@
+﻿p, admin, /api/*, GET
+p, admin, /api/*, POST
+g, admin, super_admin
