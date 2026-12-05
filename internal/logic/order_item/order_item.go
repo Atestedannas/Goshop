@@ -3,8 +3,10 @@ package order_item
 import (
 	"context"
 	"fmt"
+
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+
 	"goshop/api"
 	"goshop/internal/dao"
 	"goshop/internal/model/do"
@@ -44,10 +46,10 @@ func (s *sOrderItem) List(ctx context.Context, req *api.OrderItemListReq) (res *
 	return &api.OrderItemListRes{Items: items, Total: total, Page: req.Page, Size: req.Size}, nil
 }
 
-// Add 新增订单商品
+// Add 新增订单商品（含库存扣减）
 func (s *sOrderItem) Add(ctx context.Context, req *api.OrderItemAddReq) (res *api.OrderItemAddRes, err error) {
-
 	lockKey := fmt.Sprintf("goshop:lock:stock:%d:%d", req.ProductId, req.ItemId)
+
 	ok, err := g.Redis().SetNX(ctx, lockKey, 1)
 	if err != nil {
 		return nil, err
@@ -55,8 +57,28 @@ func (s *sOrderItem) Add(ctx context.Context, req *api.OrderItemAddReq) (res *ap
 	if !ok {
 		return nil, gerror.New("操作太频繁，请稍后重试")
 	}
+	defer func() { _, _ = g.Redis().Del(ctx, lockKey) }()
 
-	result, err := dao.OrderItem.Ctx(ctx).Data(do.OrderItem{
+	// 在锁内扣减库存（乐观锁：仅库存充足时扣减）
+	quantity := req.OrderItemQuantity
+	if quantity == 0 {
+		quantity = 1
+	}
+
+	result, err := g.DB().Model("product_item").Ctx(ctx).
+		Where("item_id", req.ItemId).
+		Where("item_quantity >= ?", quantity).
+		Decrement("item_quantity", quantity)
+	if err != nil {
+		return nil, err
+	}
+	affected, _ := result.RowsAffected()
+	if affected == 0 {
+		return nil, gerror.New("库存不足或SKU不存在")
+	}
+
+	// 插入订单商品记录
+	insertResult, err := dao.OrderItem.Ctx(ctx).Data(do.OrderItem{
 		OrderId:                      req.OrderId,
 		UserId:                       getUserId(ctx),
 		StoreId:                      req.StoreId,
@@ -70,7 +92,7 @@ func (s *sOrderItem) Add(ctx context.Context, req *api.OrderItemAddReq) (res *ap
 		ItemUnitPoints:               req.ItemUnitPoints,
 		ItemUnitSp:                   req.ItemUnitSp,
 		OrderItemSalePrice:           req.OrderItemSalePrice,
-		OrderItemQuantity:            req.OrderItemQuantity,
+		OrderItemQuantity:            quantity,
 		OrderItemInventoryLock:       req.OrderItemInventoryLock,
 		OrderItemImage:               req.OrderItemImage,
 		OrderItemReturnNum:           req.OrderItemReturnNum,
@@ -105,11 +127,14 @@ func (s *sOrderItem) Add(ctx context.Context, req *api.OrderItemAddReq) (res *ap
 		Version:                      req.Version,
 	}).Insert()
 	if err != nil {
-		_, _ = g.Redis().Del(ctx, lockKey) // 失败释放锁return nil, err
+		// 库存回滚
+		_, _ = g.DB().Model("product_item").Ctx(ctx).
+			Where("item_id", req.ItemId).
+			Increment("item_quantity", quantity)
+		return nil, err
 	}
-	id, _ := result.LastInsertId()
 
-	_, _ = g.Redis().Del(ctx, lockKey)
+	id, _ := insertResult.LastInsertId()
 	return &api.OrderItemAddRes{OrderItemId: uint64(id)}, nil
 }
 
@@ -169,8 +194,22 @@ func (s *sOrderItem) Edit(ctx context.Context, req *api.OrderItemEditReq) (res *
 	return &api.OrderItemEditRes{OrderItemId: req.OrderItemId}, nil
 }
 
-// Remove 删除订单商品
+// Remove 删除订单商品（同时回滚库存）
 func (s *sOrderItem) Remove(ctx context.Context, req *api.OrderItemRemoveReq) (res *api.OrderItemRemoveRes, err error) {
+	// 先查记录获取 itemId 和数量用于库存回滚
+	var item struct {
+		ItemId   uint64
+		Quantity uint
+	}
+	err = dao.OrderItem.Ctx(ctx).Where("order_item_id", req.OrderItemId).
+		Fields("item_id, order_item_quantity").Scan(&item)
+	if err == nil && item.ItemId > 0 {
+		// 回滚库存
+		_, _ = g.DB().Model("product_item").Ctx(ctx).
+			Where("item_id", item.ItemId).
+			Increment("item_quantity", item.Quantity)
+	}
+
 	_, err = dao.OrderItem.Ctx(ctx).Where("order_item_id", req.OrderItemId).Delete()
 	if err != nil {
 		return nil, err

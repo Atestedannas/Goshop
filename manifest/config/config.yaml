@@ -12,3 +12,7 @@ redis:
     address: "127.0.0.1:6379"
     db: 0
     pass: "123456"
+
+# 全报文加解密中间件开关
+crypto:
+  enabled: false

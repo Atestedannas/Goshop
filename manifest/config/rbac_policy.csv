@@ -1,3 +1,102 @@
-﻿p, admin, /api/*, GET
-p, admin, /api/*, POST
-g, admin, super_admin
+# ============================================================
+# RBAC 策略（Casbin）
+#
+# matcher: g(r.sub, p.sub) && keyMatch2(r.obj, p.obj) && r.act == p.act
+#   - keyMatch2 支持 /api/user/cart/* 这类通配符路径
+#   - g(r.sub, p.sub) 支持角色继承与 userId→角色映射
+#
+# 重要：不要用 /api/user/* 大通配，否则普通用户可访问
+#       /api/user/admin/*、/api/user/role/* 等后台接口。
+#
+# 角色层级：
+#   super_admin > admin > user
+#   - 登录用户默认角色 user（见 CheckPermission 的默认角色逻辑）
+#   - 管理员在 g 策略中按 userId 授权，如 g, 1, admin
+# ============================================================
+
+# ---- user：前端个人业务 ----
+p, user, /api/user/base/*, GET
+p, user, /api/user/base/*, POST
+p, user, /api/user/cart/*, GET
+p, user, /api/user/cart/*, POST
+p, user, /api/user/address/*, GET
+p, user, /api/user/address/*, POST
+p, user, /api/user/favorites/*, GET
+p, user, /api/user/favorites/*, POST
+p, user, /api/user/browse/*, GET
+p, user, /api/user/browse/*, POST
+p, user, /api/user/search/*, GET
+p, user, /api/user/search/*, POST
+p, user, /api/user/invoice/*, GET
+p, user, /api/user/invoice/*, POST
+p, user, /api/user/message/*, GET
+p, user, /api/user/message/*, POST
+p, user, /api/user/pay/*, GET
+p, user, /api/user/pay/*, POST
+p, user, /api/user/bind/*, GET
+p, user, /api/user/bind/*, POST
+p, user, /api/user/voucher/*, GET
+p, user, /api/user/voucher/*, POST
+p, user, /api/user/exp/*, GET
+p, user, /api/user/exp/*, POST
+p, user, /api/user/points/*, GET
+p, user, /api/user/points/*, POST
+p, user, /api/user/login/*, GET
+p, user, /api/user/login/*, POST
+p, user, /api/user/info*, GET
+p, user, /api/user/info*, POST
+p, user, /api/account/*, GET
+p, user, /api/account/*, POST
+p, user, /api/front/order/submit*, GET
+p, user, /api/front/order/submit*, POST
+p, user, /api/front/order/list*, GET
+p, user, /api/front/order/detail*, GET
+p, user, /api/front/order/cancel*, POST
+p, user, /api/front/order/receive*, POST
+p, user, /api/front/pay/create*, POST
+
+# ---- admin：后台管理（admin 通过 g 继承 user 的全部权限）----
+p, admin, /api/role/*, GET
+p, admin, /api/role/*, POST
+p, admin, /api/role/*, PUT
+p, admin, /api/role/*, DELETE
+p, admin, /api/user/admin/*, GET
+p, admin, /api/user/admin/*, POST
+p, admin, /api/user/admin/*, PUT
+p, admin, /api/user/admin/*, DELETE
+p, admin, /api/user/level/*, GET
+p, admin, /api/user/level/*, POST
+p, admin, /api/user/level/*, PUT
+p, admin, /api/user/level/*, DELETE
+p, admin, /api/user/resource/*, GET
+p, admin, /api/user/resource/*, POST
+p, admin, /api/user/resource/*, PUT
+p, admin, /api/user/resource/*, DELETE
+p, admin, /api/user/role/*, GET
+p, admin, /api/user/role/*, POST
+p, admin, /api/user/role/*, PUT
+p, admin, /api/user/role/*, DELETE
+p, admin, /api/user/tag/*, GET
+p, admin, /api/user/tag/*, POST
+p, admin, /api/user/tag/*, PUT
+p, admin, /api/user/tag/*, DELETE
+p, admin, /api/product/*, GET
+p, admin, /api/product/*, POST
+p, admin, /api/product/*, PUT
+p, admin, /api/product/*, DELETE
+p, admin, /api/order/*, GET
+p, admin, /api/order/*, POST
+p, admin, /api/order/*, PUT
+p, admin, /api/order/*, DELETE
+
+# ---- 角色继承 ----
+# admin 继承 user 全部权限
+g, admin, user
+# 超级管理员继承 admin 全部权限
+g, super_admin, admin
+
+# ---- userId → 角色映射（已启用）----
+# userId=1 授予 admin 角色；对应 .env 中的 ADMIN_USER_ID=1
+g, 1, admin
+# userId=2 授予 super_admin 角色（需要时取消注释）
+# g, 2, super_admin

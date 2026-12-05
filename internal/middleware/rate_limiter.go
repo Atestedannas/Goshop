@@ -2,9 +2,11 @@ package middleware
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
+	"goshop/utility/response"
 )
 
 // RateLimit 全局限流中间件（Redis String 固定窗口）
@@ -30,13 +32,9 @@ func RateLimit(maxRequests int, windowSeconds int) ghttp.HandlerFunc {
 			_, _ = g.Redis().Do(ctx, "EXPIRE", key, windowSeconds)
 		}
 
-		// 超阈值返回 429
+		// 超阈值返回 429（走统一响应出口，不再自行拼 JSON）
 		if count > maxRequests {
-			r.Response.WriteStatus(429)
-			r.Response.WriteJson(g.Map{
-				"code":    429,
-				"message": "请求过于频繁，请稍后重试",
-			})
+			response.Abort(r, http.StatusTooManyRequests, http.StatusTooManyRequests, "请求过于频繁，请稍后重试")
 			return
 		}
 

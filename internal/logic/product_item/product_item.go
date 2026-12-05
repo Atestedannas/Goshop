@@ -70,28 +70,49 @@ func (s *sProductItem) Add(ctx context.Context, req *api.ProductItemAddReq) (res
 	return &api.ProductItemAddRes{ItemId: uint64(id)}, nil
 }
 
+// Edit 编辑商品SKU（使用 version 乐观锁）
 func (s *sProductItem) Edit(ctx context.Context, req *api.ProductItemEditReq) (res *api.ProductItemEditRes, err error) {
-	_, err = dao.ProductItem.Ctx(ctx).Where("item_id", req.ItemId).Data(do.ProductItem{
-		ItemName:           req.ItemName,
-		ItemNumber:         req.ItemNumber,
-		ItemBarcode:        req.ItemBarcode,
-		ItemCostPrice:      req.ItemCostPrice,
-		ItemUnitPrice:      req.ItemUnitPrice,
-		ItemMarketPrice:    req.ItemMarketPrice,
-		ItemUnitPoints:     req.ItemUnitPoints,
-		ItemQuantity:       req.ItemQuantity,
-		ItemQuantityFrozen: req.ItemQuantityFrozen,
-		ItemWarnQuantity:   req.ItemWarnQuantity,
-		ColorId:            req.ColorId,
-		ItemIsDefault:      req.ItemIsDefault,
-		ItemEnable:         req.ItemEnable,
-		ItemWeight:         req.ItemWeight,
-		ItemVolume:         req.ItemVolume,
-		CategoryId:         req.CategoryId,
-		StoreId:            req.StoreId,
-	}).Update()
+	// 先查询当前记录的 version
+	var current struct{ Version uint }
+	err = dao.ProductItem.Ctx(ctx).Where("item_id", req.ItemId).Fields("version").Scan(&current)
 	if err != nil {
 		return nil, err
+	}
+	if current.Version == 0 {
+		// version=0 说明记录不存在
+		return nil, gerror.New("SKU不存在")
+	}
+
+	// 使用乐观锁更新：同时匹配 item_id 和 version，更新后自增 version
+	result, err := dao.ProductItem.Ctx(ctx).
+		Where("item_id", req.ItemId).
+		Where("version", current.Version).
+		Data(do.ProductItem{
+			ItemName:           req.ItemName,
+			ItemNumber:         req.ItemNumber,
+			ItemBarcode:        req.ItemBarcode,
+			ItemCostPrice:      req.ItemCostPrice,
+			ItemUnitPrice:      req.ItemUnitPrice,
+			ItemMarketPrice:    req.ItemMarketPrice,
+			ItemUnitPoints:     req.ItemUnitPoints,
+			ItemQuantity:       req.ItemQuantity,
+			ItemQuantityFrozen: req.ItemQuantityFrozen,
+			ItemWarnQuantity:   req.ItemWarnQuantity,
+			ColorId:            req.ColorId,
+			ItemIsDefault:      req.ItemIsDefault,
+			ItemEnable:         req.ItemEnable,
+			ItemWeight:         req.ItemWeight,
+			ItemVolume:         req.ItemVolume,
+			CategoryId:         req.CategoryId,
+			StoreId:            req.StoreId,
+			Version:            current.Version + 1,
+		}).Update()
+	if err != nil {
+		return nil, err
+	}
+	affected, _ := result.RowsAffected()
+	if affected == 0 {
+		return nil, gerror.New("数据已被他人修改，请刷新后重试")
 	}
 	return &api.ProductItemEditRes{ItemId: req.ItemId}, nil
 }

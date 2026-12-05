@@ -1,21 +1,19 @@
 package middleware
 
 import (
+	"net/http"
 	"strconv"
 
 	"github.com/gogf/gf/v2/net/ghttp"
 	"goshop/internal/logic/rbac"
+	"goshop/utility/response"
 )
 
 // RBAC Casbin RBAC 权限校验中间件
 func RBAC(r *ghttp.Request) {
 	userId := r.GetCtxVar("userId")
 	if userId.IsNil() {
-		r.Response.WriteJson(ghttp.DefaultHandlerResponse{
-			Code:    401,
-			Message: "请先登录",
-		})
-		r.Exit()
+		response.Abort(r, http.StatusUnauthorized, http.StatusUnauthorized, "请先登录")
 		return
 	}
 
@@ -30,11 +28,7 @@ func RBAC(r *ghttp.Request) {
 	}
 
 	if uid == "" {
-		r.Response.WriteJson(ghttp.DefaultHandlerResponse{
-			Code:    401,
-			Message: "用户身份无效",
-		})
-		r.Exit()
+		response.Abort(r, http.StatusUnauthorized, http.StatusUnauthorized, "用户身份无效")
 		return
 	}
 
@@ -43,11 +37,7 @@ func RBAC(r *ghttp.Request) {
 
 	allowed, err := rbac.CheckPermission(uid, obj, act)
 	if err != nil || !allowed {
-		r.Response.WriteJson(ghttp.DefaultHandlerResponse{
-			Code:    403,
-			Message: "没有访问权限",
-		})
-		r.Exit()
+		response.Abort(r, http.StatusForbidden, http.StatusForbidden, "没有访问权限")
 		return
 	}
 

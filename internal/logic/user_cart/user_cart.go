@@ -47,8 +47,22 @@ func (s *sUserCart) List(ctx context.Context, req *api.UserCartListReq) (res *ap
 	}, nil
 }
 
-// Add 添加商品到购物车
+// Add 添加商品到购物车（校验库存充足）
 func (s *sUserCart) Add(ctx context.Context, req *api.UserCartAddReq) (res *api.UserCartAddRes, err error) {
+	// 校验库存
+	if req.ItemId > 0 && req.CartQuantity > 0 {
+		var stock struct{ ItemQuantity uint }
+		err = g.DB().Model("product_item").Ctx(ctx).
+			Where("item_id", req.ItemId).
+			Fields("item_quantity").Scan(&stock)
+		if err != nil {
+			return nil, err
+		}
+		if stock.ItemQuantity < req.CartQuantity {
+			return nil, gerror.New("库存不足")
+		}
+	}
+
 	id, err := dao.UserCart.Ctx(ctx).Data(g.Map{
 		"user_id":          getUserId(ctx),
 		"store_id":         req.StoreId,

@@ -1,10 +1,12 @@
 package middleware
 
 import (
+	"net/http"
 	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
+	"goshop/utility/response"
 )
 
 // 公开接口白名单（无需登录）
@@ -29,16 +31,14 @@ func Auth(r *ghttp.Request) {
 	token = strings.TrimSpace(token)
 
 	if token == "" {
-		r.Response.WriteStatus(401)
-		r.Response.WriteJson(g.Map{"code": 401, "message": "未登录"})
+		response.Abort(r, http.StatusUnauthorized, http.StatusUnauthorized, "未登录")
 		return
 	}
 
 	// Redis GET goshop:token:{token} → userId
 	result, err := g.Redis().Get(ctx, "goshop:token:"+token)
 	if err != nil || result.IsNil() || result.IsEmpty() {
-		r.Response.WriteStatus(401)
-		r.Response.WriteJson(g.Map{"code": 401, "message": "Token 无效或已过期"})
+		response.Abort(r, http.StatusUnauthorized, http.StatusUnauthorized, "Token 无效或已过期")
 		return
 	}
 

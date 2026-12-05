@@ -36,8 +36,10 @@ func (s *sOrderInfo) List(ctx context.Context, req *api.OrderInfoListReq) (res *
 	if req.StoreId > 0 {
 		m = m.Where("store_id", req.StoreId)
 	}
-	if req.UserId > 0 {
-		m = m.Where("user_id", getUserId(ctx))
+	// 始终限制为当前登录用户的订单
+	userId := getUserId(ctx)
+	if userId > 0 {
+		m = m.Where("user_id", userId)
 	}
 	if req.OrderStateId > 0 {
 		m = m.Where("order_state_id", req.OrderStateId)

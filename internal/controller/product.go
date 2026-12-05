@@ -28,12 +28,17 @@ func (c *CProduct) List(ctx context.Context, req *v1.ProductListReq) (res *v1.Pr
 }
 
 func (c *CProduct) Detail(ctx context.Context, req *v1.ProductDetailReq) (res *v1.ProductDetailRes, err error) {
-	item, err := service.Product().GetById(ctx, req.Id)
+	res, err = service.Product().GetDetail(ctx, req.Id)
 	if err != nil {
 		return nil, err
 	}
-	if item == nil {
+	if res == nil {
 		return nil, gerror.New("商品不存在")
 	}
-	return &v1.ProductDetailRes{Item: *item}, nil
+	return res, nil
+}
+
+// Search 商品搜索
+func (c *CProduct) Search(ctx context.Context, req *v1.ProductSearchReq) (res *v1.ProductSearchRes, err error) {
+	return service.Product().Search(ctx, req)
 }

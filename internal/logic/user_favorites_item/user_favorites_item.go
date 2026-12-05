@@ -67,9 +67,12 @@ func (s *sUserFavoritesItem) Add(ctx context.Context, req *api.UserFavoritesItem
 	return &api.UserFavoritesItemAddRes{FavoritesItemId: uint(id)}, nil
 }
 
-// Remove 删除收藏
+// Remove 删除收藏（校验 user_id 防止越权）
 func (s *sUserFavoritesItem) Remove(ctx context.Context, req *api.UserFavoritesItemRemoveReq) (res *api.UserFavoritesItemRemoveRes, err error) {
-	result, err := dao.UserFavoritesItem.Ctx(ctx).Where("favorites_item_id", req.FavoritesItemId).Delete()
+	result, err := dao.UserFavoritesItem.Ctx(ctx).
+		Where("favorites_item_id", req.FavoritesItemId).
+		Where("user_id", getUserId(ctx)).
+		Delete()
 	if err != nil {
 		return nil, err
 	}
