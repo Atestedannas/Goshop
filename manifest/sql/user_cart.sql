@@ -1,7 +1,8 @@
 -- 用户购物车表
 CREATE TABLE `user_cart` (
   `cart_id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `user_id`          INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '买家编号',
+  `user_id`          INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '买家编号（登录后）',
+  `guest_token_id`   VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '游客令牌ID（未登录时购物车归属）',
   `store_id`         INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '店铺编号',
   `chain_id`         INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '门店编号',
   `product_id`       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '产品编号',
@@ -16,5 +17,6 @@ CREATE TABLE `user_cart` (
   `cart_file`        VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '文件',
   `version`          INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '版本',
   PRIMARY KEY (`cart_id`),
-  KEY `idx_user_id` (`user_id`)
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_guest_token_id` (`guest_token_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户购物车';

@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -26,9 +25,7 @@ func Auth(r *ghttp.Request) {
 	ctx := r.Context()
 
 	// 从 Authorization Header 取 Token（兼容 Bearer 前缀）
-	token := r.Header.Get("Authorization")
-	token = strings.TrimPrefix(token, "Bearer ")
-	token = strings.TrimSpace(token)
+	token := extractToken(r)
 
 	if token == "" {
 		response.Abort(r, http.StatusUnauthorized, http.StatusUnauthorized, "未登录")

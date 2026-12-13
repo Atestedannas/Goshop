@@ -22,7 +22,7 @@ func (c *cUserRole) List(ctx context.Context, req *api.UserRoleListReq) (res *ap
 
 // Assign 为用户分配角色
 func (c *cUserRole) Assign(ctx context.Context, req *api.UserRoleAssignReq) (res *api.UserRoleAssignRes, err error) {
-	err = service.UserRole().Assign(ctx, req.UserId, req.RoleId)
+	err = service.UserRole().Assign(ctx, req.UserId, req.RoleIds)
 	if err != nil {
 		return nil, err
 	}

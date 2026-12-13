@@ -1,10 +1,16 @@
 package service
 
-import "context"
+import (
+	"context"
+	"goshop/api"
+)
 
 type IUserRole interface {
-	GetRoles(ctx context.Context, userId uint) ([]string, error)
-	Assign(ctx context.Context, userId, roleId uint) error
+	// GetRoles 返回用户已分配的角色（含 id/code/name/dataScope）。
+	GetRoles(ctx context.Context, userId uint) ([]api.RoleItem, error)
+	// Assign 全量替换用户角色（多角色并集）。
+	Assign(ctx context.Context, userId uint, roleIds []uint) error
+	// Remove 移除用户的单个角色。
 	Remove(ctx context.Context, userId, roleId uint) error
 }
 

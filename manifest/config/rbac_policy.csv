@@ -12,6 +12,16 @@
 #   super_admin > admin > user
 #   - 登录用户默认角色 user（见 CheckPermission 的默认角色逻辑）
 #   - 管理员在 g 策略中按 userId 授权，如 g, 1, admin
+#
+# 动态策略（admin 通过接口创建角色/分配权限）：
+#   - auth_role / auth_role_permission / auth_user_role 三张表
+#   - 启动时叠加到内存，分配后热重载，无需重启
+#   - 内置角色(is_builtin=1)的权限仍由本文件维护，禁止接口修改
+#
+# 三端访问（X-Client-Type: web|miniapp|admin）：
+#   - web 匿名可浏览商品，加购/下单需登录
+#   - miniapp 全功能强制登录
+#   - admin 后台接口仅接受 admin 客户端
 # ============================================================
 
 # ---- user：前端个人业务 ----
@@ -54,6 +64,8 @@ p, user, /api/front/order/detail*, GET
 p, user, /api/front/order/cancel*, POST
 p, user, /api/front/order/receive*, POST
 p, user, /api/front/pay/create*, POST
+# 动态菜单：任何登录用户可读取自己有权限的菜单树（内容按角色过滤）
+p, user, /api/admin/menu/tree, GET
 
 # ---- admin：后台管理（admin 通过 g 继承 user 的全部权限）----
 p, admin, /api/role/*, GET
@@ -88,6 +100,65 @@ p, admin, /api/order/*, GET
 p, admin, /api/order/*, POST
 p, admin, /api/order/*, PUT
 p, admin, /api/order/*, DELETE
+# 文件存储（后台上传/删除）
+p, admin, /api/admin/file/*, POST
+p, admin, /api/admin/file/*, DELETE
+# 菜单/资源树（动态菜单 + 权限分配）
+p, admin, /api/admin/menu/*, GET
+p, admin, /api/admin/menu/*, POST
+p, admin, /api/admin/menu/*, PUT
+p, admin, /api/admin/menu/*, DELETE
+
+
+# ============================================================
+# 首页 / 分类 / 商品 / 评价 RESTful 接口（本次新增）
+# ============================================================
+# ---- C 端公开接口（user 角色即可，web 匿名由 OptionalAuth 放行，不查 RBAC）----
+p, user, /api/home/banners, GET
+p, user, /api/home/recommend, GET
+p, user, /api/home/activities, GET
+p, user, /api/categories/tree, GET
+p, user, /api/products, GET
+p, user, /api/products/{id}, GET
+p, user, /api/products/{id}/skus, GET
+p, user, /api/products/{id}/reviews, GET
+p, user, /api/products/{id}/review-summary, GET
+p, user, /api/search/hot-keywords, GET
+p, user, /api/search/suggest, GET
+# 提交评价需登录（私有组走 RBAC）
+p, user, /api/products/{id}/reviews, POST
+
+# ---- B 端管理接口（admin 角色，admin 继承 user）----
+p, admin, /api/admin/banners, GET
+p, admin, /api/admin/banners, POST
+p, admin, /api/admin/banners/{id}, PUT
+p, admin, /api/admin/banners/{id}, DELETE
+p, admin, /api/admin/recommend, GET
+p, admin, /api/admin/recommend, POST
+p, admin, /api/admin/recommend/{id}, PUT
+p, admin, /api/admin/recommend/{id}, DELETE
+p, admin, /api/admin/activities, GET
+p, admin, /api/admin/activities, POST
+p, admin, /api/admin/activities/{id}, PUT
+p, admin, /api/admin/activities/{id}, DELETE
+p, admin, /api/admin/categories, GET
+p, admin, /api/admin/categories, POST
+p, admin, /api/admin/categories/{id}, PUT
+p, admin, /api/admin/categories/{id}, DELETE
+p, admin, /api/admin/products, GET
+p, admin, /api/admin/products, POST
+p, admin, /api/admin/products/{id}, PUT
+p, admin, /api/admin/products/{id}, DELETE
+p, admin, /api/admin/products/{id}/skus, POST
+p, admin, /api/admin/products/{id}/skus/{skuId}, PUT
+p, admin, /api/admin/products/{id}/skus/{skuId}, DELETE
+p, admin, /api/admin/service-guarantees, GET
+p, admin, /api/admin/service-guarantees, POST
+p, admin, /api/admin/service-guarantees/{id}, PUT
+p, admin, /api/admin/service-guarantees/{id}, DELETE
+p, admin, /api/admin/reviews, GET
+p, admin, /api/admin/reviews/{id}, PUT
+p, admin, /api/admin/reviews/{id}, DELETE
 
 # ---- 角色继承 ----
 # admin 继承 user 全部权限

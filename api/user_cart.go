@@ -12,6 +12,16 @@ type UserCart struct {
 	EditRes   UserCartEditRes
 	Remove    UserCartRemoveReq
 	RemoveRes UserCartRemoveRes
+	Merge     UserCartMergeReq
+	MergeRes  UserCartMergeRes
+}
+
+// --- 登录后合并游客购物车 ---
+type UserCartMergeReq struct {
+	g.Meta `path:"/api/user/cart/merge" method:"POST" tags:"购物车"`
+}
+type UserCartMergeRes struct {
+	Merged int `json:"merged"`
 }
 
 // --- 查询用户的购物车列表（分页） ---

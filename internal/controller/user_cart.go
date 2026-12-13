@@ -28,3 +28,7 @@ func (c *cUserCart) Edit(ctx context.Context, req *api.UserCartEditReq) (res *ap
 func (c *cUserCart) Remove(ctx context.Context, req *api.UserCartRemoveReq) (res *api.UserCartRemoveRes, err error) {
 	return service.UserCart().Remove(ctx, req)
 }
+
+func (c *cUserCart) Merge(ctx context.Context, req *api.UserCartMergeReq) (res *api.UserCartMergeRes, err error) {
+	return service.UserCart().Merge(ctx, req)
+}
